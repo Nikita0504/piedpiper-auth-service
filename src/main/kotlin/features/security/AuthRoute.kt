@@ -24,7 +24,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import org.koin.ktor.ext.get
-import org.litote.kmongo.json
 
 fun Route.authRoute() {
     val userDataSource: UserDataRepository = get<UserDataRepository>()

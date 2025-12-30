@@ -5,6 +5,8 @@ kotlin-version = "2.1.10"
 ktor-version = "3.2.1"
 logback-version = "1.4.14"
 kmongo = "5.2.0"
+exposed = "0.56.0"
+postgres = "42.7.4"
 
 [libraries]
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor-version" }
@@ -30,6 +32,9 @@ kmongo-core = { module = "org.litote.kmongo:kmongo-coroutine-core", version.ref 
 kmongo-async = { module = "org.litote.kmongo:kmongo-async", version .ref= "kmongo" }
 koin-test-junit5 = { module = "io.insert-koin:koin-test-junit5", version.ref = "koin-version" }
 kmongo-coroutine = {module = "org.litote.kmongo:kmongo-coroutine", version.ref = "kmongo"}
+exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
+exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
+postgresql = { module = "org.postgresql:postgresql", version.ref = "postgres" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin-version" }

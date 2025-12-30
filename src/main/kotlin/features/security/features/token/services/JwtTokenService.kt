@@ -3,22 +3,25 @@ import com.auth0.jwt.algorithms.Algorithm
 import com.piedpiper.common.SimpleResponse
 import com.piedpiper.features.security.features.token.models.AccessToken
 import com.piedpiper.features.security.features.token.models.RefreshToken
-import com.piedpiper.features.security.features.token.models.RefreshTokenBase
+import com.piedpiper.features.security.features.token.models.RefreshTokens
 import com.piedpiper.features.security.features.token.models.TokenClaim
 import com.piedpiper.features.security.features.token.models.TokenConfig
 import com.piedpiper.features.security.features.token.repository.TokenRepository
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
-import org.litote.kmongo.coroutine.CoroutineDatabase
-import org.litote.kmongo.eq
+import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.update
+import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.Date
 
 class JwtTokenService(
-    dataBase: CoroutineDatabase,
+    private val database: Database,
 ) : TokenRepository {
-
-    private val refreshTokenCollection = dataBase.getCollection<RefreshTokenBase>()
 
     override fun generateAccessToken(config: TokenConfig, vararg claims: TokenClaim): SimpleResponse {
         return try {
@@ -84,23 +87,23 @@ class JwtTokenService(
         userId: String
     ): SimpleResponse {
         return try {
-            val token = refreshTokenCollection.findOne(RefreshTokenBase::userID eq userId)
+            transaction(database) {
+                val existing = RefreshTokens
+                    .selectAll()
+                    .where { RefreshTokens.userID eq userId }
+                    .singleOrNull()
 
-            if (token == null) {
-                refreshTokenCollection.insertOne(
-                    RefreshTokenBase(
-                        refreshToken = refreshToken,
-                        userID = userId
-                    )
-                )
-            } else {
-                refreshTokenCollection.updateOne(
-                    RefreshTokenBase::userID eq userId,
-                    RefreshTokenBase(
-                        refreshToken = refreshToken,
-                        userID = userId
-                    )
-                )
+                if (existing == null) {
+                    RefreshTokens.insert {
+                        it[id] = userId
+                        it[RefreshTokens.refreshToken] = refreshToken
+                        it[RefreshTokens.userID] = userId
+                    }
+                } else {
+                    RefreshTokens.update({ RefreshTokens.userID eq userId }) {
+                        it[RefreshTokens.refreshToken] = refreshToken
+                    }
+                }
             }
             SimpleResponse(
                 status = HttpStatusCode.OK.value, // 200
@@ -116,13 +119,19 @@ class JwtTokenService(
 
     override suspend fun getDataByRefreshToken(refreshToken: String): SimpleResponse {
         return try {
-            val token = refreshTokenCollection.findOne(RefreshTokenBase::refreshToken eq refreshToken)
+            val userId = transaction(database) {
+                val row: ResultRow? = RefreshTokens
+                    .selectAll()
+                    .where { RefreshTokens.refreshToken eq refreshToken }
+                    .singleOrNull()
+                row?.get(RefreshTokens.userID)
+            }
 
-            if (token != null) {
+            if (userId != null) {
                 SimpleResponse(
                     status = HttpStatusCode.OK.value, // 200
                     message = "The user's refresh token was successfully found",
-                    data = Json.encodeToJsonElement(token.userID)
+                    data = Json.encodeToJsonElement(userId)
                 )
             } else {
                 SimpleResponse(

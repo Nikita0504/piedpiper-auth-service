@@ -34,13 +34,42 @@ dependencies {
     implementation(libs.ktor.server.config.yaml)
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.kotlin.test.junit)
-    implementation(libs.kmongo.core)
-    implementation(libs.kmongo.async)
-    implementation(libs.kmongo.coroutine)
+    implementation(libs.exposed.core)
+    implementation(libs.exposed.jdbc)
+    implementation(libs.postgresql)
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.koin.test.junit5)
     testImplementation(libs.kotlin.test.junit)
     implementation(libs.koin.ktor3)
     implementation(libs.ktor.client.content.negotiation)
     implementation("io.github.oshai:kotlin-logging-jvm:5.1.0")
+}
+
+jib {
+    from {
+        image = "eclipse-temurin:21-jre"
+        platforms {
+            platform {
+                architecture = "arm64"
+                os = "linux"
+            }
+            platform {
+                architecture = "amd64"
+                os = "linux"
+            }
+        }
+    }
+    to {
+        image = "nikita0504/piedpiper-auth-container"
+        tags = setOf("1.1", "latest")
+
+        auth {
+            username = System.getenv("DOCKER_HUB_USERNAME") ?: ""
+            password = System.getenv("DOCKER_HUB_PASSWORD") ?: ""
+        }
+    }
+    container {
+        mainClass = "com.piedpiper.ApplicationKt"
+        ports = listOf("8081")
+    }
 }

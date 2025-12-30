@@ -6,12 +6,11 @@ import io.ktor.server.routing.*
 import io.ktor.server.response.*
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
-import org.bson.Document
+import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.transactions.transaction
 import org.koin.core.qualifier.Qualifier
 import org.koin.core.parameter.ParametersDefinition
 import org.koin.core.context.GlobalContext
-import org.litote.kmongo.coroutine.CoroutineDatabase
-import org.reactivestreams.Publisher
 
 inline fun <reified T : Any> Route.inject(
     qualifier: Qualifier? = null,
@@ -23,19 +22,25 @@ inline fun <reified T : Any> Route.inject(
     }
 
 fun Route.databaseRoute() {
-    val database by inject<CoroutineDatabase>()
+    val database by inject<Database>()
     get("/test/db-connection") {
         try {
-            //database.runCommand(Document.parse("{ ping: 1 }"))
-            val dbName = database.name
-            val collections = database.listCollectionNames().toList()
+            val dbName = transaction(database) {
+                var name = ""
+                exec("SELECT current_database()") { rs ->
+                    if (rs.next()) {
+                        name = rs.getString(1)
+                    }
+                }
+                name
+            }
 
             call.respond(
                 HttpStatusCode.OK,
                 SimpleResponse(
                     status = 200,
-                    message = "Successfully connected to MongoDB. DB: $dbName",
-                    data = Json.encodeToJsonElement(collections)
+                    message = "Successfully connected to PostgreSQL. DB: $dbName",
+                    data = Json.encodeToJsonElement(dbName)
                 )
             )
         } catch (e: Exception) {

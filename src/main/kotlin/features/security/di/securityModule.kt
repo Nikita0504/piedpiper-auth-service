@@ -7,13 +7,13 @@ import com.piedpiper.features.security.features.hashing.services.SHA256HashingSe
 import com.piedpiper.features.security.features.token.models.TokenConfig
 import com.piedpiper.features.security.features.token.repository.TokenRepository
 import org.koin.dsl.module
-import org.litote.kmongo.coroutine.CoroutineDatabase
+import org.jetbrains.exposed.sql.Database
 
 fun securityModule(tokenConfig: TokenConfig) = module {
     singleOf<HashingRepository>(::SHA256HashingService)
     single<TokenRepository>{
         JwtTokenService(
-            dataBase = get()
+            database = get()
         )
     }
     single<TokenConfig>{tokenConfig}
